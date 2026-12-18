@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(sam deploy:*)",
+      "Bash(sam delete:*)",
+      "Bash(aws:*)",
+      "Bash(git push:*)",
+      "Bash(rm -rf:*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}
