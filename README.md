@@ -11,9 +11,15 @@ age and platform-change time, and uses WATCH, WARNING, and ACT alerts.
 
 ## Architecture
 
-The AWS SAM foundation uses an HTTP API and Lambda for `/health`, scheduled Lambda
-functions for ingest and evaluation, DynamoDB tables for trips, observations, timetable
-and alert history, and SNS for email alerts. The risk engine is pure Python.
+The HTTP API supports `GET /health`, `POST /trips`, `GET /trips/{id}`,
+`DELETE /trips/{id}`, and `POST /sim/{id}/start`. It stores trips and reads the
+latest observation and alert history from DynamoDB. The API derives the observation
+key as `<leg1 train_id>#<UTC date of sched_dep>`.
+
+The AWS SAM stack also defines scheduled ingest and evaluation Lambda functions,
+DynamoDB tables for trips, observations, timetable and alert history, and an SNS topic.
+The scheduled functions are currently tick stubs; end-to-end ingest and alerting are
+not implemented yet. The risk engine is pure Python.
 
 ## Setup
 
@@ -27,7 +33,7 @@ python -m pip install -r requirements-dev.txt
 ## Tests
 
 ```powershell
-pytest
+python -m pytest
 ```
 
 ## Deploy

@@ -2,6 +2,9 @@
 
 Status: `[ ]` not done, `[x]` done.
 
+The HTTP API route foundation is implemented. F1 remains open until the trip flow is
+connected to the UI and the rest of the P0 journey works end to end.
+
 | ID | Priority | Status | Feature |
 |---|---|---|---|
 | F1 | P0 | [ ] | Create a trip with two legs, transfer station, schedule, walk profile, and alert email |
