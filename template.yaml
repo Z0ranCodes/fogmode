@@ -155,8 +155,8 @@ Resources:
   IngestFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: src/ingest/
-      Handler: handler.lambda_handler
+      CodeUri: src
+      Handler: ingest.handler.lambda_handler
       Environment:
         Variables:
           TRIPS_TABLE: !Ref TripsTable
@@ -177,8 +177,8 @@ Resources:
   EvaluatorFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: src/evaluator/
-      Handler: handler.lambda_handler
+      CodeUri: src
+      Handler: evaluator.handler.lambda_handler
       Environment:
         Variables:
           TRIPS_TABLE: !Ref TripsTable
