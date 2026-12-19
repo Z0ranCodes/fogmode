@@ -95,6 +95,10 @@ box(8.2, 8.0, 2.6, 1.2, "Lambda: api\n/health, /trips, /sim", ORANGE, ORANGE_E)
 arrow((2.9, 8.0), (3.7, 8.0))
 arrow((6.1, 8.0), (6.9, 8.0))
 
+# static hosting: Amplify serves the web app to the browser
+box(1.7, 9.45, 2.4, 0.8, "AWS Amplify\nstatic hosting", PURPLE, PURPLE_E)
+arrow((1.7, 9.05), (1.7, 8.65))
+
 # api -> tables (short diagonals)
 arrow((9.5, 8.25), (TL, 8.05))
 text(11.2, 8.2, "reads alerts")
