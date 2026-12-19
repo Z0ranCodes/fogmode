@@ -248,7 +248,10 @@ def _get_trip(
     data_age_min = None
     stale = True
     if latest is not None:
-        age_seconds = max(0, now - int(latest["reported_at"]))
+        age_reference_ts = now
+        if trip.get("status") == "ENDED":
+            age_reference_ts = int(trip.get("last_eval_ts", now))
+        age_seconds = max(0, age_reference_ts - int(latest["reported_at"]))
         data_age_min = age_seconds / 60
         stale = data_age_min > 20
 

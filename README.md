@@ -56,21 +56,23 @@ flowchart TD
 
 The HTTP API supports `GET /health`, `POST /trips`, `GET /trips/{id}`, `DELETE /trips/{id}` and `POST /sim/{id}/start`. It stores trips and reads the latest observation and alert history from DynamoDB. The API derives the observation key as `<leg1 train_id>#<UTC date of sched_dep>`.
 
-The AWS SAM stack also defines the scheduled ingest and evaluator Lambda functions, DynamoDB tables for trips, observations, timetable and alert history, and an SNS topic. The risk engine is pure Python (no AWS code inside it), so it can be tested and replayed offline.
+The AWS SAM stack also defines scheduled ingest and evaluation Lambda functions, DynamoDB tables for trips, observations, timetable and alert history, and an SNS topic. Ingest generates simulated observations for active trips and the evaluator updates their risk level, stores alert history and sends tiered SNS notifications. The risk engine is pure Python (no AWS code inside it), so it can be tested and replayed offline.
 
-All times are stored as **UTC epoch seconds** and shown to users in **IST**.
+All timetable and alert timestamps are stored as **UTC epoch seconds**. Departure times inside alert messages are displayed in **IST (UTC+05:30)**.
 
 ### Current status
+
+<!-- TODO: update this table as work lands, and remove or finalise it before submission -->
 
 | Area | State |
 |---|---|
 | Risk engine v1 and tests | Done |
 | SAM stack and API routes | Done and deployed |
-| Scheduled ingest and evaluator | Currently tick stubs, end-to-end ingest and alerting in progress |
+| Scheduled ingest and evaluator | Done. Verified end to end on AWS with the `fog_creep` scenario (WATCH, WARNING and ACT alerts, emails received) and the `data_blackout` stale flag |
+| `recovery` scenario | Verification in progress |
 | Web UI | In progress |
+| Web UI hosting | Not yet deployed |
 | Replay harness and chart | Not started |
-
-<!-- TODO: update this table as work lands -->
 
 ### The risk engine (`src/engine`)
 
@@ -85,12 +87,14 @@ Engine v1 is **frozen**. Improvements go in new files (for example `risk_v2.py`)
 
 ### Simulated scenarios
 
+Delay grows at `FOG_CREEP_RATE = 0.5` minutes per real minute. This accelerated rate is intended to make the change visible during a demo. Scenario minutes are measured from each trip's `sim_start`. About 40% of minutes have no report at random, to mimic patchy data.
+
 | Scenario | What happens |
 |---|---|
 | `clean` | Train runs roughly on time |
-| `fog_creep` | Delay slowly grows (about +2 minutes per 10 minutes) |
-| `data_blackout` | Reports stop for a while while the true delay keeps growing |
-| `recovery` | Delay rises, then shrinks again |
+| `fog_creep` | Delay grows steadily over time |
+| `data_blackout` | Reports stop between scenario minutes 15 and 40 while the true delay keeps growing |
+| `recovery` | Delay rises until scenario minute 30, then shrinks again |
 
 ---
 
@@ -104,7 +108,8 @@ Engine v1 is **frozen**. Improvements go in new files (for example `risk_v2.py`)
 | Amazon EventBridge Scheduler | Runs ingest and evaluator every minute |
 | Amazon SNS | Email alerts |
 | AWS SAM | Infrastructure as code |
-| AWS Amplify | Hosting the web UI |
+
+<!-- TODO: add the hosting row (for example AWS Amplify) only once the UI is actually deployed there -->
 
 ---
 
@@ -113,7 +118,7 @@ Engine v1 is **frozen**. Improvements go in new files (for example `risk_v2.py`)
 Requires **Python 3.12** (matches the Lambda runtime). Contributors do not need an AWS account to run the tests or build the UI.
 
 ```powershell
-git clone <https://github.com/Z0ranCodes/fogmode.git>
+git clone https://github.com/Z0ranCodes/fogmode.git
 cd fogmode
 python -m venv .venv
 .venv\Scripts\activate
@@ -132,9 +137,11 @@ All tests should pass before you push.
 
 ## Web UI
 
-Open `web/index.html` with the VS Code **Live Server** extension. It can run against a local `mock.json` (set `USE_MOCK = true` at the top of `app.js`). Once the API is deployed, put its URL in the API base URL constant at the top of `app.js` and set `USE_MOCK = false`.
+Open `web/index.html` with the VS Code **Live Server** extension. It can run against a local `mock.json` (set `USE_MOCK = true` at the top of `app.js`). To use the deployed API, put its URL (no trailing slash) in the API base URL constant at the top of `app.js` and set `USE_MOCK = false`.
 
 ## Replay harness
+
+<!-- TODO: keep this section only if sim/replay.py exists and its output is committed -->
 
 The replay harness runs our alert policy and a naive baseline rule on the same simulated delay traces and compares them.
 
@@ -144,11 +151,21 @@ python sim/replay.py
 
 This regenerates `docs/replay_results.json` and `docs/replay.png`. A fixed random seed is used and no numbers are hard-coded.
 
----
+## Demo timetable
 
-## Deploy (lead only)
+Set `TIMETABLE_TABLE` to the deployed timetable table and `AWS_DEFAULT_REGION` to `ap-south-1`, then run:
 
-Only the project lead deploys to AWS. Contributors should not run `sam` or `aws` commands.
+```powershell
+python scripts/seed_timetable.py
+```
+
+The script seeds the synthetic `HUB` to `DEST` route with 12 services, 30 minutes apart over the next six hours. Each item uses `station_code=HUB`, `dest=DEST`, and `dep_key=<UTC epoch departure seconds>#<train_id>`. Re-run it if the next-service suggestion comes back empty.
+
+The simulated feed is not live railway data.
+
+## Deploy
+
+Deploys are run by the designated lead developer. Announce in the team chat before every deploy, so two people never deploy at once, and use your own IAM credentials, never the root account.
 
 Build and validate locally:
 
@@ -163,7 +180,7 @@ To deploy, configure the AWS account and region `ap-south-1`, then run:
 sam deploy --guided
 ```
 
-Do not deploy until the account, region and billing budget have been checked. After deploying: confirm the SNS email subscriptions, seed the timetable, check CloudWatch logs and host the UI on Amplify.
+After deploying: confirm the SNS email subscriptions, seed the timetable, check CloudWatch logs and verify one test trip end to end.
 
 ---
 
@@ -171,9 +188,9 @@ Do not deploy until the account, region and billing budget have been checked. Af
 
 | Table | What it holds | Retention |
 |---|---|---|
-| `trips` | Trip details (including the email address used for alerts), alert state and risk | Expires automatically via a TTL field <!-- TODO(Taufiq): confirm exact duration --> |
-| `observations` | Simulated delay reports | 7 days |
-| `alerts` | Alert history shown in the UI | Expires automatically via a TTL field <!-- TODO(Taufiq): confirm exact duration --> |
+| `trips` | Trip details (including the email address provided for alerts), alert state and risk | Expires automatically via a TTL field <!-- TODO(Taufiq): confirm exact duration. One test trip had its TTL exactly 24 hours after the leg-2 departure time, confirm in the code --> |
+| `observations` | Simulated delay reports | 7 days <!-- TODO(Taufiq): confirm in the code before submission --> |
+| `alerts` | Alert history shown in the UI | 7 days (one sampled alert had its TTL exactly 7 days after its timestamp) |
 | `timetable` | Synthetic timetable for the demo route | Seeded by script |
 
 No real passenger data, payment data or live railway data is used.
@@ -185,10 +202,12 @@ No real passenger data, payment data or live railway data is used.
 - Train delays are **simulated**, not live.
 - The demo covers one synthetic route.
 - The risk model is a simple statistical estimate, not a trained machine-learning model.
+- **Alert delivery:** the SNS topic emails every subscriber for every trip. The email address entered with a trip is stored but not yet used to route alerts to that person. Per-trip delivery (SNS filter policies or SES) is the next step.
 - Engine v2 ideas are only adopted if they beat v1 on held-out days in the replay harness. <!-- TODO: update after replay results are in -->
 
 ## What we would do next
 
+- Per-trip alert delivery, so each traveller only gets their own alerts.
 - Connect a real delay feed through the same `FeedAdapter` interface.
 - Cover more routes and platforms.
 - Trend-adjusted delay and platform-change presets (engine v2).
@@ -207,6 +226,6 @@ No real passenger data, payment data or live railway data is used.
 
 ## Team
 
-- **Taufiq J** (lead): AWS account, deployment, submission
+- **Taufiq J** : AWS account, deployment, submission
 - **Maryam**: web UI, README and documentation
-- **Mohith** : other task
+- **Mohith**: other task
