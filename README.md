@@ -65,17 +65,14 @@ All timetable and alert timestamps are stored as **UTC epoch seconds**. Departur
 
 ### Current status
 
-<!-- TODO: update this table as work lands, and remove or finalise it before submission -->
-
 | Area | State |
 |---|---|
 | Risk engine v1 and tests | Done |
 | SAM stack and API routes | Done and deployed |
 | Scheduled ingest and evaluator | Done. Verified end to end on AWS with the `fog_creep` scenario (WATCH, WARNING and ACT alerts, emails received) and the `data_blackout` stale flag |
-| `recovery` scenario | Verification in progress |
-| Web UI | In progress |
+| `recovery` scenario | Verified on AWS: alert state stepped down from ACT to WARNING (one trip) and from WARNING to WATCH (another trip) while the trips were still active, with no extra alerts sent. WATCH to none was not observed. |
+| Web UI | Done |
 | Web UI hosting | Deployed on AWS Amplify: https://main.d3g1iuu6t35ooj.amplifyapp.com |
-| Replay harness and chart | Not started |
 
 ### The risk engine (`src/engine`)
 
@@ -143,18 +140,6 @@ Open `web/index.html` with the VS Code **Live Server** extension. It can run aga
 
 The UI is hosted on AWS Amplify at https://main.d3g1iuu6t35ooj.amplifyapp.com. The API only accepts browser calls from that address and from local Live Server (`127.0.0.1:5500` and `localhost:5500`).
 
-## Replay harness
-
-<!-- TODO: keep this section only if sim/replay.py exists and its output is committed -->
-
-The replay harness runs our alert policy and a naive baseline rule on the same simulated delay traces and compares them.
-
-```bash
-python sim/replay.py
-```
-
-This regenerates `docs/replay_results.json` and `docs/replay.png`. A fixed random seed is used and no numbers are hard-coded.
-
 ## Demo timetable
 
 Set `TIMETABLE_TABLE` to the deployed timetable table and `AWS_DEFAULT_REGION` to `ap-south-1`, then run:
@@ -207,7 +192,7 @@ No real passenger data, payment data or live railway data is used.
 - The demo covers one synthetic route.
 - The risk model is a simple statistical estimate, not a trained machine-learning model.
 - **Alert delivery:** the SNS topic emails every subscriber for every trip. The email address entered with a trip is stored but not yet used to route alerts to that person. Per-trip delivery (SNS filter policies or SES) is the next step.
-- Engine v2 ideas are only adopted if they beat v1 on held-out days in the replay harness. <!-- TODO: update after replay results are in -->
+- **Accuracy is not measured yet.** The risk engine has unit tests, and the alert behaviour was checked live on simulated trips, but we have not compared it against a baseline or against real outcomes. A replay harness on held-out simulated days is the next step before changing the engine.
 
 ## What we would do next
 
@@ -232,4 +217,3 @@ No real passenger data, payment data or live railway data is used.
 
 - **Taufiq J** : AWS account, deployment, submission
 - **Maryam**: web UI, README and documentation
-- **Mohith**: other task
