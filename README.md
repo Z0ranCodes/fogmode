@@ -190,14 +190,14 @@ After deploying: confirm the SNS email subscriptions, seed the timetable, check 
 
 | Table | What it holds | Retention |
 |---|---|---|
-| `trips` | Trip details (including the email address provided for alerts), alert state and risk | Expires automatically via a TTL field <!-- TODO(Taufiq): confirm exact duration. One test trip had its TTL exactly 24 hours after the leg-2 departure time, confirm in the code --> |
-| `observations` | Simulated delay reports | 7 days <!-- TODO(Taufiq): confirm in the code before submission --> |
-| `alerts` | Alert history shown in the UI | 7 days (one sampled alert had its TTL exactly 7 days after its timestamp) |
+| `trips` | Trip details (including the email address provided for alerts), alert state and risk | 24 hours after the leg-2 scheduled departure |
+| `observations` | Simulated delay reports | 7 days after ingest |
+| `alerts` | Alert history shown in the UI | 7 days after the alert is written |
 | `timetable` | Synthetic timetable for the demo route | Seeded by script |
 
-No real passenger data, payment data or live railway data is used.
+Expiry uses DynamoDB TTL, which removes items some time after they expire, not at the exact moment.
 
----
+No real passenger data, payment data or live railway data is used.
 
 ## Honest limitations
 
