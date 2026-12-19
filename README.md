@@ -40,7 +40,8 @@ Every minute, the system checks for new delay reports, works out the chance of a
 
 ```mermaid
 flowchart TD
-    B[Browser: static web app] --> G[API Gateway HTTP API]
+    H[AWS Amplify: static hosting] --> B[Browser: static web app]
+    B --> G[API Gateway HTTP API]
     G --> A[Lambda: api]
     A --> T[(DynamoDB: trips, alerts, timetable)]
     S[EventBridge Scheduler: every 1 min] --> I[Lambda: ingest]
@@ -71,7 +72,7 @@ All timetable and alert timestamps are stored as **UTC epoch seconds**. Departur
 | Scheduled ingest and evaluator | Done. Verified end to end on AWS with the `fog_creep` scenario (WATCH, WARNING and ACT alerts, emails received) and the `data_blackout` stale flag |
 | `recovery` scenario | Verification in progress |
 | Web UI | In progress |
-| Web UI hosting | Not yet deployed |
+| Web UI hosting | Deployed on AWS Amplify: https://main.d3g1iuu6t35ooj.amplifyapp.com |
 | Replay harness and chart | Not started |
 
 ### The risk engine (`src/engine`)
@@ -108,8 +109,7 @@ Delay grows at `FOG_CREEP_RATE = 0.5` minutes per real minute. This accelerated 
 | Amazon EventBridge Scheduler | Runs ingest and evaluator every minute |
 | Amazon SNS | Email alerts |
 | AWS SAM | Infrastructure as code |
-
-<!-- TODO: add the hosting row (for example AWS Amplify) only once the UI is actually deployed there -->
+| AWS Amplify | Hosts the static web UI |
 
 ---
 
@@ -138,6 +138,8 @@ All tests should pass before you push.
 ## Web UI
 
 Open `web/index.html` with the VS Code **Live Server** extension. It can run against a local `mock.json` (set `USE_MOCK = true` at the top of `app.js`). To use the deployed API, put its URL (no trailing slash) in the API base URL constant at the top of `app.js` and set `USE_MOCK = false`.
+
+The UI is hosted on AWS Amplify at https://main.d3g1iuu6t35ooj.amplifyapp.com. The API only accepts browser calls from that address and from local Live Server (`127.0.0.1:5500` and `localhost:5500`).
 
 ## Replay harness
 
