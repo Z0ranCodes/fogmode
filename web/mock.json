@@ -1,0 +1,23 @@
+{
+  "trip": { "trip_id": "demo-123", "status": "ACTIVE" },
+  "last_p": 0.62,
+  "alert_state": "WARNING",
+  "data_age_min": 4,
+  "stale": false,
+  "alerts": [
+    {
+      "ts": 1797676800,
+      "level": "WARNING",
+      "p_miss": 0.62,
+      "message": "Your connection is at serious risk.",
+      "next_service": { "train_id": "T7", "dep_ts": 1797682800 }
+    },
+    {
+      "ts": 1797675900,
+      "level": "WATCH",
+      "p_miss": 0.31,
+      "message": "Train 1 is running late. Keep an eye on it.",
+      "next_service": { "train_id": "T7", "dep_ts": 1797682800 }
+    }
+  ]
+}
