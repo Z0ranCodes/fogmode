@@ -16,9 +16,15 @@ Resources:
     Properties:
       StageName: $default
       CorsConfiguration:
-        AllowMethods: "'GET,POST,DELETE,OPTIONS'"
-        AllowHeaders: "'content-type'"
-        AllowOrigins: "'*'"
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - content-type
+        AllowOrigins:
+          - "*"
 
   TripsTable:
     Type: AWS::DynamoDB::Table
