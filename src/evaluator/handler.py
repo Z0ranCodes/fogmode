@@ -333,6 +333,20 @@ def lambda_handler(
                 "level": decision.level,
                 "p_miss": Decimal(str(probability)),
                 "message": message,
+                "next_service": (
+                    {
+                        "train_id": str(next_service["train_id"]),
+                        "train_name": str(
+                            next_service.get("train_name")
+                            or next_service["train_id"]
+                        ),
+                        "dep_ts": Decimal(
+                            str(int(next_service["departure_ts"]))
+                        ),
+                    }
+                    if next_service is not None
+                    else None
+                ),
                 "ttl": Decimal(str(now + 7 * 86400)),
             }
         )
@@ -344,6 +358,7 @@ def lambda_handler(
         sns.publish(
             TopicArn=topic_arn,
             Message=message,
+            Subject=f"Fog Mode: {decision.level} - connection at risk",
             MessageAttributes={
                 "trip_id": {
                     "DataType": "String",

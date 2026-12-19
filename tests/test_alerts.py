@@ -143,7 +143,7 @@ def test_simulated_feed_is_deterministic_and_blackout_suppresses_reports():
     assert feed.get_report("demo-trip", "data_blackout", 40) is None
 
 
-def test_ingest_fetches_once_per_train_key_and_writes_decimal_observation():
+def test_ingest_fetches_once_per_train_key_and_writes_decimal_observation(capsys):
     first = _trip("trip-b")
     second = _trip("trip-a")
     second["sim_scenario"] = "clean"
@@ -177,6 +177,13 @@ def test_ingest_fetches_once_per_train_key_and_writes_decimal_observation():
     assert item["ttl"] == Decimal(str(NOW + 7 * 86400))
     assert item["source"] == "SIM"
     assert trips.query_calls[0]["IndexName"] == "status-index"
+    log_lines = capsys.readouterr().out.strip().splitlines()
+    assert len(log_lines) == 1
+    assert json.loads(log_lines[0]) == {
+        "active_trips": 3,
+        "train_keys": 1,
+        "observations_written": 1,
+    }
 
 
 def test_evaluator_sends_each_escalation_once_and_handles_empty_timetable(
@@ -185,6 +192,7 @@ def test_evaluator_sends_each_escalation_once_and_handles_empty_timetable(
     monkeypatch.setenv("TOPIC_ARN", "arn:example:alerts")
     trip = _trip()
     alerts_sent = []
+    sns_sent = []
     log_lines = []
 
     for index, delay in enumerate((13, 15, 18, 18)):
@@ -198,6 +206,7 @@ def test_evaluator_sends_each_escalation_once_and_handles_empty_timetable(
             trip, now, [observation]
         )
         alerts_sent.extend(alerts.put_calls)
+        sns_sent.extend(sns.calls)
         assert result["evaluations"] == 1
         assert isinstance(trips.items[0]["last_p"], Decimal)
         assert trips.items[0]["last_eval_ts"] == Decimal(str(now))
@@ -207,6 +216,14 @@ def test_evaluator_sends_each_escalation_once_and_handles_empty_timetable(
         log_lines.append(capsys.readouterr().out.strip())
 
     assert [item["level"] for item in alerts_sent] == ["WATCH", "WARNING", "ACT"]
+    assert [item["next_service"] for item in alerts_sent] == [None, None, None]
+    assert [item["Subject"] for item in sns_sent] == [
+        "Fog Mode: WATCH - connection at risk",
+        "Fog Mode: WARNING - connection at risk",
+        "Fog Mode: ACT - connection at risk",
+    ]
+    assert all(len(item["Subject"]) <= 100 for item in sns_sent)
+    assert all(item["Subject"].isascii() for item in sns_sent)
     assert [json.loads(line)["level"] for line in log_lines] == [
         "WATCH",
         "WARNING",
@@ -301,10 +318,18 @@ def test_stale_alert_includes_low_confidence_and_next_service(monkeypatch):
     )
 
     message = alerts.put_calls[0]["message"]
+    assert alerts.put_calls[0]["next_service"] == {
+        "train_id": "ALT-1",
+        "train_name": "Alternative",
+        "dep_ts": Decimal(str(NOW + 4000)),
+    }
     assert "Low confidence" in message
     assert "Alternative" in message
     assert "next" in message.lower()
     assert sns.calls[0]["Message"] == message
+    assert sns.calls[0]["Subject"] == (
+        f"Fog Mode: {alerts.put_calls[0]['level']} - connection at risk"
+    )
     alert_update_index = next(
         index
         for index, (event, kwargs) in enumerate(events)

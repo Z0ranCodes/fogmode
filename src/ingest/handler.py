@@ -1,3 +1,4 @@
+import json
 import os
 import time
 from datetime import datetime, timezone
@@ -68,8 +69,9 @@ def lambda_handler(
     observations_table = _table("OBS_TABLE", table_provider)
     adapter = feed_adapter or SimulatedFeed()
 
+    active_trips = _active_trips(trips_table)
     by_train_key: dict[str, dict[str, Any]] = {}
-    for trip in _active_trips(trips_table):
+    for trip in active_trips:
         if not trip.get("sim_scenario") or "sim_start" not in trip:
             continue
         if int(trip["leg2"]["sched_dep"]) <= now:
@@ -98,4 +100,14 @@ def lambda_handler(
         )
         written += 1
 
+    print(
+        json.dumps(
+            {
+                "active_trips": len(active_trips),
+                "train_keys": len(by_train_key),
+                "observations_written": written,
+            },
+            separators=(",", ":"),
+        )
+    )
     return {"trains_checked": len(by_train_key), "observations_written": written}

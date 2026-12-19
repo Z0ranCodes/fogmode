@@ -1,5 +1,8 @@
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def build_message(
@@ -14,11 +17,15 @@ def build_message(
         next_option = "No later service found."
     else:
         train = next_service.get("train_name") or next_service["train_id"]
-        departure_time = next_service.get("time")
-        if departure_time is None:
+        departure_ts = next_service.get("departure_ts")
+        if departure_ts is not None:
             departure_time = datetime.fromtimestamp(
-                int(next_service["departure_ts"]), timezone.utc
-            ).strftime("%Y-%m-%d %H:%M UTC")
+                int(departure_ts), IST
+            ).strftime("%Y-%m-%d %H:%M IST")
+        else:
+            departure_time = str(next_service["time"])
+            if not departure_time.endswith(" IST"):
+                departure_time += " IST"
         next_option = f"Next option: {train} at {departure_time}."
 
     message = (

@@ -176,7 +176,24 @@ def test_get_trip_includes_latest_observation_and_ten_newest_alerts():
     observations = FakeTable(
         query_items=[{"reported_at": Decimal(str(NOW - 25 * 60)), "delay_min": 12}]
     )
-    alerts = FakeTable(query_items=[{"ts": Decimal(str(NOW - i))} for i in range(10)])
+    alerts = FakeTable(
+        query_items=[
+            {
+                "ts": Decimal(str(NOW)),
+                "level": "WATCH",
+                "message": "Connection at risk.",
+                "next_service": {
+                    "train_id": "T2",
+                    "train_name": "Evening Express",
+                    "dep_ts": Decimal(str(NOW + 3600)),
+                },
+            },
+            *[
+                {"ts": Decimal(str(NOW - i))}
+                for i in range(1, 10)
+            ],
+        ]
+    )
     tables = FakeTables(TRIPS_TABLE=FakeTable(item=trip), OBS_TABLE=observations, ALERTS_TABLE=alerts)
 
     response = call(
@@ -192,6 +209,13 @@ def test_get_trip_includes_latest_observation_and_ten_newest_alerts():
     assert payload["data_age_min"] == 25
     assert payload["stale"] is True
     assert len(payload["alerts"]) == 10
+    assert payload["alerts"][0]["level"] == "WATCH"
+    assert payload["alerts"][0]["message"] == "Connection at risk."
+    assert payload["alerts"][0]["next_service"] == {
+        "train_id": "T2",
+        "train_name": "Evening Express",
+        "dep_ts": NOW + 3600,
+    }
     assert alerts.query_calls[0]["ScanIndexForward"] is False
     assert alerts.query_calls[0]["Limit"] == 10
 

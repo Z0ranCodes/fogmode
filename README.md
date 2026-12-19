@@ -20,7 +20,8 @@ The AWS SAM stack also defines scheduled ingest and evaluation Lambda functions,
 DynamoDB tables for trips, observations, timetable and alert history, and an SNS topic.
 Ingest generates simulated observations for active trips and the evaluator updates
 their risk level, stores alert history and sends tiered SNS notifications. The risk
-engine is pure Python.
+engine is pure Python. Timetable and alert timestamps remain UTC epoch seconds;
+departure times in alert messages are displayed in IST (UTC+05:30).
 
 ## Setup
 
