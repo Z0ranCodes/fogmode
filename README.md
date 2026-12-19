@@ -38,6 +38,8 @@ Alerts go out as emails (via Amazon SNS) and are also shown in the app's alert h
 
 Every minute, the system checks for new delay reports, works out the chance of a missed connection for each active trip, and sends an alert if the risk has crossed a new level.
 
+![Fog Mode architecture diagram](docs/architecture.svg)
+
 ```mermaid
 flowchart TD
     H[AWS Amplify: static hosting] --> B[Browser: static web app]
