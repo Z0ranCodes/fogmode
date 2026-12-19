@@ -168,6 +168,7 @@ def test_malformed_json_returns_400():
 def test_get_trip_includes_latest_observation_and_ten_newest_alerts():
     trip = {
         "trip_id": "trip-1",
+        "status": "ACTIVE",
         "leg1": trip_payload()["leg1"],
         "leg1_train_key": "A1#2026-12-18",
         "last_p": Decimal("0.754"),
@@ -218,6 +219,38 @@ def test_get_trip_includes_latest_observation_and_ten_newest_alerts():
     }
     assert alerts.query_calls[0]["ScanIndexForward"] is False
     assert alerts.query_calls[0]["Limit"] == 10
+
+
+def test_get_ended_trip_uses_last_eval_ts_for_observation_age():
+    trip = {
+        "trip_id": "trip-ended",
+        "status": "ENDED",
+        "last_eval_ts": Decimal(str(NOW - 10 * 60)),
+        "leg1": trip_payload()["leg1"],
+        "leg1_train_key": "A1#2026-12-18",
+    }
+    observations = FakeTable(
+        query_items=[
+            {"reported_at": Decimal(str(NOW - 25 * 60)), "delay_min": 12}
+        ]
+    )
+    alerts = FakeTable()
+    tables = FakeTables(
+        TRIPS_TABLE=FakeTable(item=trip),
+        OBS_TABLE=observations,
+        ALERTS_TABLE=alerts,
+    )
+
+    response = call(
+        event("GET", "/trips/trip-ended", path_parameters={"id": "trip-ended"}),
+        tables,
+    )
+
+    payload = json.loads(response["body"])
+    assert response["statusCode"] == 200
+    assert payload["trip"]["status"] == "ENDED"
+    assert payload["data_age_min"] == 15
+    assert payload["stale"] is False
 
 
 def test_get_missing_trip_returns_404():
