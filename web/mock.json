@@ -1,0 +1,35 @@
+{
+  "trip": {
+    "trip_id": "demo-123",
+    "status": "ACTIVE",
+    "alert_state": "WARNING",
+    "leg1": { "train_id": "T1-1168", "from": "ORIGIN", "to": "HUB", "sched_dep": 1797672660, "sched_arr_transfer": 1797674100 },
+    "leg2": { "train_id": "T2-1168", "from": "HUB", "to": "DEST", "sched_dep": 1797675000, "dest": "DEST" },
+    "walk_mean": 7,
+    "walk_sd": 3,
+    "sim_scenario": "fog_creep",
+    "sim_start": 1797672600,
+    "last_p": 0.69,
+    "last_eval_ts": 1797673440
+  },
+  "last_p": 0.69,
+  "alert_state": "WARNING",
+  "data_age_min": 1.6,
+  "stale": false,
+  "alerts": [
+    {
+      "ts": 1797673440,
+      "level": "WARNING",
+      "p_miss": 0.69,
+      "message": "Your connection at HUB is about 69 percent likely to be missed. Next option: Demo Service 02 at 2026-12-19 15:38 IST.",
+      "next_service": { "dep_ts": 1797674880, "train_id": "HUB-DEST-002", "train_name": "Demo Service 02" }
+    },
+    {
+      "ts": 1797673080,
+      "level": "WATCH",
+      "p_miss": 0.31,
+      "message": "Your connection at HUB is about 31 percent likely to be missed. Keep an eye on Train 1.",
+      "next_service": null
+    }
+  ]
+}
